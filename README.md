@@ -1,35 +1,220 @@
-# Vyapaar Saathi: voice-first business OS for kirana shopkeepers 
-# (by Akshay & Amogh & Ajay)
-Scaler X Wispr Flow, Round 2 prototype. React + Tailwind CSS, mobile-first PWA (max-width 448px, centred on larger screens).
+<div align="center">
 
-> **Live Demo:** [https://vyapaar-saathi-six.vercel.app/](https://vyapaar-saathi-six.vercel.app/) (works on mobile & desktop Chrome/Edge with microphone and PWA install)
+# 🛒 Vyapaar Saathi
+### Voice-First Business OS for Indian Kirana Shopkeepers
 
-## Run it
-- **Live on Vercel:** Open [https://vyapaar-saathi-six.vercel.app/](https://vyapaar-saathi-six.vercel.app/).
-- **Local server (HTTPS/localhost for mic & PWA):** `npm start` (or `npx serve dist -l 3000`), then open `http://localhost:3000`. You can also double-click `dist/index.html` in Chrome.
-- **Rebuild from source:** `npm install && npm run build`.
-- **Tests:** `npm test` (98 parser and ledger checks) and `node test/nlu_benchmark.js` (104 NLU benchmark cases).
-- **Deploy:** Configured for Vercel via `vercel.json` (`buildCommand: "npm run build"`, `outputDirectory: "dist"`).
+<p align="center">
+  <img src="https://img.shields.io/badge/React-18-61DAFB?style=for-the-badge&logo=react" />
+  <img src="https://img.shields.io/badge/Tailwind_CSS-3.4-38B2AC?style=for-the-badge&logo=tailwind-css" />
+  <img src="https://img.shields.io/badge/esbuild-Bundler-FFCF00?style=for-the-badge&logo=esbuild" />
+  <img src="https://img.shields.io/badge/PWA-Offline_First-0f3d2e?style=for-the-badge" />
+  <img src="https://img.shields.io/badge/Languages-EN%20|%20HI%20|%20TE-orange?style=for-the-badge" />
+  <img src="https://img.shields.io/badge/Deployed-Vercel-000000?style=for-the-badge&logo=vercel" />
+</p>
 
-## What maps to the brief
-| Brief | Where |
-|---|---|
-| Push-to-talk, listening only while recording, en-IN / hi-IN / te-IN | Mic button (hold, or tap to start/stop); language chips in header |
-| Spoken replies | `speechSynthesis`, off in Discreet mode |
-| Mic and browser support detection, demo chips without a mic | Mic status line under the button; 11 one-tap demo commands on Home |
-| Multi-intent parse (cash, UPI, credit, customer, product, qty) | `src/engine.js` `parse()`; deterministic rules, Hindi/Telugu script mapped to Latin tokens |
-| Optional AI JSON parser, no keys in frontend | `AI_ENDPOINT` in `src/app.jsx` + `ai-proxy-example.js` (key lives on the server). Falls back to rules |
-| Units: bori, peti, paav, aadha kilo, kilo, packet, litre | Per-product, editable in Inventory (1 bori = 25 kg for rice, can differ per shop) |
-| Duplicate names | "Which Ramesh? Ramesh (Dairy) or Ramesh (Electrician)?" with tap choices; context words (dairy, electrician) resolve automatically |
-| Optimistic save + 5 s undo, voice "Cancel" / "Galti" | Confirmation card with net balance change and stock change |
-| Never silently save low confidence | Unclear item, missing customer, low speech confidence, unit mismatch and low stock all stop and ask; only the unclear part is re-asked |
-| Voice queries | Who owes more than X, how much sugar is left, show today's sales, balances, low stock |
-| WhatsApp reminders + UPI link/QR, approval required | Reminder sheet; English / Hindi / Telugu text; QR is a labelled simulation |
-| Discreet Counter Mode | Visual card plus soft chime, no spoken amounts |
-| Offline-first queue, Pending Sync (X), no duplicates | Offline toggle; idempotent entry IDs; "Replay sync" button proves duplicates are blocked |
-| Persistence | localStorage |
+### 🎙️ Speak Your Khata in English, Hindi, Telugu, Hinglish & Tenglish
 
-## Honest limits
-- Speech recognition is the browser's (Chrome/Edge/Safari). Noise handling is push-to-talk plus the browser's own suppression; there is no custom noise filter.
-- WhatsApp sending and the cloud are simulated. After approval the app opens a WhatsApp share link; the shopkeeper sends it.
-- The rules parser covers common phrasing in all five language styles. The optional AI parser is there for phrasing it misses.
+**Live Website:** https://vyapaar-saathi-six.vercel.app/
+
+</div>
+
+---
+
+# 📖 About Vyapaar Saathi
+
+**Vyapaar Saathi** (Scaler X Wispr Flow, Round 2 prototype) is a mobile-first, voice-first Progressive Web App (max-width `448px`, centred on larger screens) built for Indian *kirana* shopkeepers.
+
+Instead of navigating complex forms during busy counter hours, shopkeepers can press-to-talk (or tap demo commands) in natural **English, Hindi, Telugu, Hinglish, or Tenglish** to record multi-part cash/UPI payments, *udhaar* (credit) entries, and stock updates — complete with safety checks, 5-second undo, offline queueing, and approval-gated WhatsApp payment reminders.
+
+---
+
+# ✨ Key Features
+
+## 🎙️ Voice & Multilingual NLU Engine
+
+- 🎤 **Push-to-Talk & Tap-to-Toggle Mic** — Listens only while recording (`en-IN`, `hi-IN`, `te-IN`) via Web Speech API
+- 🌐 **5 Language Styles** — Understands English, Hindi (Devanagari & Hinglish), and Telugu (Telugu script & Tenglish)
+- ⚡ **Multi-Intent Parsing** — Handles compound sentences like *"Ramesh ne 200 cash diye, 300 UPI kiya, aur 2 kilo cheeni udhaar likh lo"* in a single command
+- 🗣️ **Spoken Replies** — Confirms totals and prompts in the selected language via `speechSynthesis`
+- 🤖 **Optional AI Parser Fallback** — Supports an external LLM proxy (`ai-proxy-example.js`) with zero API keys in the frontend; seamlessly falls back to the deterministic rules engine
+- 👆 **11 One-Tap Demo Chips** — Test every flow instantly even without a microphone
+
+---
+
+## 🛡️ Ledger Safety & Disambiguation
+
+- 👥 **Duplicate Name Resolution** — Automatically asks *"Which Ramesh? Ramesh (Dairy) or Ramesh (Electrician)?"* or resolves via context words (`dairy`, `electrician`)
+- 🚫 **Never Silently Saves Low Confidence** — Unclear items, missing customers, low speech confidence, unit mismatches, and low stock all pause and ask
+- 🎯 **Partial Clarification** — Re-asks only the unclear part and merges it with what was already understood
+- ↩️ **5-Second Undo & Voice Cancel** — Confirmation card with net balance & stock delta, plus voice `"Cancel"` / `"Galti"` reversal
+
+---
+
+## 📦 Inventory, Queries & Recovery
+
+- ⚖️ **Local Indian Units** — `bori`, `peti`, `paav`, `aadha kilo`, `kilo`, `packet`, and `litre` (configurable per product in Inventory)
+- 🔍 **Voice Queries** — Ask *"Who owes me more than 1,000 rupees?"*, *"How much sugar is left?"*, *"Show today's sales"*, customer balances, or low stock
+- 💬 **WhatsApp Reminders + UPI Link/QR** — Multilingual (EN/HI/TE) reminder sheet with simulated UPI QR and strict shopkeeper approval before opening WhatsApp
+- 🔇 **Discreet Counter Mode** — Visual confirmation card + soft Web Audio chime with no spoken amounts
+- 📡 **Offline-First Sync Queue** — Persists in `localStorage`, tracks `Pending Sync (X)`, and blocks duplicate cloud records using idempotent entry IDs
+
+---
+
+# 🖥 Technology Stack
+
+| Frontend | Engine & NLU | Build & Styling | Deployment |
+|----------|--------------|-----------------|------------|
+| React 18 | Pure JS Deterministic Rules Engine (`src/engine.js`) | Tailwind CSS 3.4 | Vercel (`vercel.json`) |
+| Web Speech API (`SpeechRecognition` / `speechSynthesis`) | Optional LLM JSON Adapter (`fromAI`) | esbuild | GitHub |
+| PWA (`sw.js` + `manifest.webmanifest`) | `localStorage` Persistence | Node.js | Cloudflare Worker (Optional AI Proxy) |
+
+---
+
+# 📂 Project Structure
+
+```
+vyapaar-saathi/
+│
+├── public/
+│   ├── icon.svg
+│   ├── manifest.webmanifest
+│   └── sw.js
+│
+├── src/
+│   ├── app.jsx                 # React UI, voice dock, tabs, reminder sheet
+│   ├── engine.js               # Multilingual parser, ledger logic & replies
+│   └── styles.css              # Tailwind CSS entry
+│
+├── test/
+│   ├── engine.test.js          # 98 unit & integration checks
+│   └── nlu_benchmark.js        # 104 NLU benchmark cases (16 categories)
+│
+├── dist/                       # Built PWA & single-file output
+├── ai-proxy-example.js         # Optional Cloudflare Worker AI proxy
+├── build.js                    # Tailwind + esbuild build script
+├── tailwind.config.js
+├── vercel.json
+└── package.json
+```
+
+---
+
+# 🚀 Installation & Running Locally
+
+## Clone Repository
+
+```bash
+git clone https://github.com/akshayraj06/Vyapaar-Saathi.git
+cd Vyapaar-Saathi
+```
+
+## Install & Build
+
+```bash
+npm install
+npm run build
+```
+
+## Run Local Server (Recommended for Mic & PWA)
+
+```bash
+npm start
+```
+
+Open **http://localhost:3000** in Chrome or Edge. *(You can also double-click `dist/index.html` for quick offline preview without mic/PWA.)*
+
+---
+
+# 🧪 Testing & Benchmarks
+
+Run the unit tests and NLU benchmark suite:
+
+```bash
+npm test
+node test/nlu_benchmark.js
+```
+
+- **`test/engine.test.js`**: 98/98 parser, unit conversion, disambiguation, undo, and ledger checks passing
+- **`test/nlu_benchmark.js`**: 104/104 (100.00%) accuracy across 16 NLU categories
+
+---
+
+# 🌍 Deployment
+
+### Frontend (Vercel)
+
+Configured out of the box via `vercel.json`:
+- **Build Command:** `npm run build`
+- **Output Directory:** `dist`
+- **Live URL:** https://vyapaar-saathi-six.vercel.app/
+
+### Optional AI Proxy (Cloudflare Worker)
+
+Deploy `ai-proxy-example.js` with `ANTHROPIC_API_KEY` stored as a Worker secret and set `AI_ENDPOINT` in `src/app.jsx`.
+
+---
+
+# 📊 System Architecture
+
+```
+Shopkeeper (Voice / Tap / Text)
+   │
+   ▼
+React PWA Frontend (Vercel / localhost)
+   │
+   ├──► Optional AI Proxy (Cloudflare Worker) ──┐
+   │                                            ▼
+   └──► Deterministic Rules Engine (src/engine.js)
+           │
+           ├──► Safety & Confidence Gate (Clarify / Disambiguate)
+           ├──► Ledger & Stock State (localStorage)
+           └──► Offline Queue ──► Idempotent Sync (Simulated Cloud)
+```
+
+---
+
+# ⚠️ Honest Prototype Limits
+
+- **Speech Recognition:** Relies on the browser's built-in `SpeechRecognition` (Chrome/Edge/Safari); noise handling is push-to-talk plus browser suppression (no custom noise filter).
+- **Simulated Integrations:** Cloud sync, UPI QR rendering, and WhatsApp sending (opens a `wa.me` share link after manual approval) are simulated client-side.
+- **Parser Coverage:** The rules engine handles common phrasing across all 5 language styles; the optional AI proxy covers edge-case phrasing it misses.
+
+---
+
+# 🤝 Contributing
+
+Contributions are welcome!
+
+```bash
+Fork the Repository
+Create a New Branch
+Commit Changes
+Push Changes
+Create Pull Request
+```
+
+---
+
+# 👨‍💻 Developers
+
+## Akshay Raj
+Computer Science (AI & ML) · Full Stack Web Developer · Machine Learning Enthusiast
+
+GitHub: https://github.com/akshayraj06  
+LinkedIn: https://www.linkedin.com/in/akshayraj30/
+
+## Amogh
+Co-Author & Collaborator
+
+## Ajay
+Co-Author & Collaborator
+
+---
+
+<div align="center">
+
+### ⭐ If you like this project, don't forget to Star the Repository ⭐
+
+Made with ❤️ by Akshay, Amogh & Ajay using React, Tailwind CSS & Voice AI
+
+</div>
