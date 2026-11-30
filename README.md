@@ -1,10 +1,14 @@
-# Vyapaar Saathi: voice-first business OS for kirana shopkeepers art by ajay & amogh
+# Vyapaar Saathi: voice-first business OS for kirana shopkeepers (by Ajay & Amogh)
 Scaler X Wispr Flow, Round 2 prototype. React + Tailwind CSS, mobile-first PWA (max-width 448px, centred on larger screens).
 
+> **Live Demo:** [https://vyapaar-saathi-six.vercel.app/](https://vyapaar-saathi-six.vercel.app/) (works on mobile & desktop Chrome/Edge with microphone and PWA install)
+
 ## Run it
-- Open `dist/index.html` in Chrome (double-click works). For microphone and PWA install, serve over HTTPS or localhost:
-  `npx serve dist` then open the printed URL on your phone or laptop.
-- Rebuild from source: `npm install && npm run build`. Tests: `npm test` (79 parser and ledger checks).
+- **Live on Vercel:** Open [https://vyapaar-saathi-six.vercel.app/](https://vyapaar-saathi-six.vercel.app/).
+- **Local server (HTTPS/localhost for mic & PWA):** `npm start` (or `npx serve dist -l 3000`), then open `http://localhost:3000`. You can also double-click `dist/index.html` in Chrome.
+- **Rebuild from source:** `npm install && npm run build`.
+- **Tests:** `npm test` (98 parser and ledger checks) and `node test/nlu_benchmark.js` (104 NLU benchmark cases).
+- **Deploy:** Configured for Vercel via `vercel.json` (`buildCommand: "npm run build"`, `outputDirectory: "dist"`).
 
 ## What maps to the brief
 | Brief | Where |
