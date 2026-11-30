@@ -200,7 +200,6 @@ Create Pull Request
 ## Akshay Raj
 Computer Science (AI & ML) · Full Stack Web Developer · Machine Learning Enthusiast
 
-GitHub: https://github.com/akshayraj06  
 LinkedIn: https://www.linkedin.com/in/akshayraj30/
 
 ## Amogh
