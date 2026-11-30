@@ -109,5 +109,55 @@ eq(p.actions.map(a => a.type), ['credit_sale'], 'repeat inherits udhaar'); eq(p.
 p = E.fromAI({ intent: 'transaction', customer: 'Suresh', confidence: 0.95, actions: [{ type: 'payment', method: 'upi', amount: 500 }, { type: 'credit_sale', product: 'rice', qty: 1, unit: 'bori' }] }, 'x', S());
 eq(p.customerId, 'c3', 'AI customer'); eq(p.actions[1].amount, 1250, 'AI rice');
 
+// 13. Authentication & User Management
+const users = [E.DEMO_USER];
+let auth = E.authenticateUser(users, '9876543210', '1234');
+ok(auth.ok && auth.user.id === 'u_sharma', 'authenticate demo phone');
+auth = E.authenticateUser(users, 'sharma', '1234');
+ok(auth.ok && auth.user.shopName === 'Sharma Kirana Store', 'authenticate demo alias');
+auth = E.authenticateUser(users, 'sharma', '9999');
+ok(!auth.ok && auth.error.includes('Incorrect PIN'), 'reject wrong pin');
+auth = E.authenticateUser(users, 'unknown_user', '1234');
+ok(!auth.ok && auth.error.includes('not found'), 'reject unknown user');
+
+// 14. Registration & validation
+let reg = E.registerUser(users, { username: '9876543210', pin: '1111', ownerName: 'Other', shopName: 'Shop' });
+ok(!reg.ok && reg.error.includes('already exists'), 'reject duplicate username');
+reg = E.registerUser(users, { username: '9988776655', pin: '4321', ownerName: 'Anil Gupta', shopName: 'Gupta Traders', upi: 'gupta@upi' });
+ok(reg.ok && reg.user.ownerName === 'Anil Gupta', 'register new user');
+let allUsers = reg.users;
+auth = E.authenticateUser(allUsers, '9988776655', '4321');
+ok(auth.ok && auth.user.shopName === 'Gupta Traders', 'authenticate newly registered user');
+
+// 15. Isolated starter shop state
+const guptaShop = E.createStarterShop(reg.user.shopName, reg.user.upi);
+eq(guptaShop.shop.name, 'Gupta Traders', 'isolated shop name');
+eq(guptaShop.customers.length, 0, 'new shop starts with 0 customers (secure & isolated)');
+eq(guptaShop.txns.length, 0, 'new shop starts with 0 transactions');
+ok(guptaShop.products.length >= 5, 'starter products populated');
+
+// 16. Colloquial kirana phrasing, common verbs & typo tolerance
+p = E.parse('Suresh ko 2 kilo cheeni de diya', S());
+ok(p.auto && p.actions.length === 1 && p.actions[0].productId === 'sugar', 'colloquial de diya sale');
+
+p = E.parse('Suresh se 500 mila', S());
+ok(p.auto && p.actions.length === 1 && p.actions[0].type === 'payment' && p.actions[0].amount === 500, 'colloquial mila payment');
+
+p = E.parse('Suresh 2 kilo sugar le gaya', S());
+ok(p.auto && p.actions.length === 1 && p.actions[0].productId === 'sugar', 'colloquial le gaya');
+
+p = E.parse('Suresh 2 kilo suagr udhaar', S());
+ok(p.auto && p.actions.length === 1 && p.actions[0].productId === 'sugar', 'damerau-levenshtein suagr typo');
+
+p = E.parse('సురేష్ కి 2 కిలో చక్కెర ఇచ్చాను', S());
+ok(p.auto && p.actions.length === 1 && p.actions[0].productId === 'sugar', 'Telugu script verb ఇచ్చాను');
+
+p = E.parse('सुरेश से 500 मिले', S());
+ok(p.auto && p.actions.length === 1 && p.actions[0].type === 'payment' && p.actions[0].amount === 500, 'Hindi script verb मिले');
+
+p = E.parse('Suresh 2 kilo sugar', S());
+ok(!p.auto && p.issues.length === 1 && p.issues[0].type === 'unclear' && p.issues[0].reason === 'intent', 'unclear reason intent');
+eq(p.issues[0].product.id, 'sugar', 'unclear product attached');
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

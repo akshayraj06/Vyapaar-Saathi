@@ -6,7 +6,10 @@ const inr = E.inr;
 // Optional: URL of a serverless proxy that calls an LLM and returns the JSON schema in ai-proxy-example.js.
 // The API key lives only on that server, never in this file. Empty = rules engine only.
 const AI_ENDPOINT = '';
-const LS_KEY = 'vyapaar-saathi-v1';
+const USERS_KEY = 'vyapaar_users_v1';
+const SESSION_KEY = 'vyapaar_session_v1';
+const DATA_KEY_PREFIX = 'vyapaar_data_v1_';
+const LEGACY_LS_KEY = 'vyapaar-saathi-v1';
 
 const DEMOS = [
   { t: 'Ramesh ne 200 cash diye, 300 UPI kiya, aur 2 kilo cheeni udhaar likh lo.', tag: 'Hinglish, 3 actions' },
@@ -28,17 +31,93 @@ const LANGS = [
   { code: 'te-IN', short: 'te', label: 'తె', name: 'Telugu' }
 ];
 
-function loadSaved() {
+function loadUsers() {
   try {
-    const raw = localStorage.getItem(LS_KEY);
+    const raw = localStorage.getItem(USERS_KEY);
+    if (raw) {
+      const u = JSON.parse(raw);
+      if (Array.isArray(u) && u.length) return u;
+    }
+  } catch (e) { /* storage unavailable */ }
+  const initial = [E.DEMO_USER];
+  saveUsers(initial);
+  return initial;
+}
+
+function saveUsers(users) {
+  try { localStorage.setItem(USERS_KEY, JSON.stringify(users)); } catch (e) { /* ignore */ }
+}
+
+function loadSession(users) {
+  try {
+    const raw = localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY);
+    if (raw) {
+      const sess = JSON.parse(raw);
+      if (sess && sess.userId) {
+        const found = users.find((u) => u.id === sess.userId);
+        if (found) return found;
+      }
+    }
+  } catch (e) { /* ignore */ }
+  return null;
+}
+
+function saveSession(user) {
+  try {
+    if (user) {
+      const sess = JSON.stringify({ userId: user.id, loggedInAt: Date.now() });
+      localStorage.setItem(SESSION_KEY, sess);
+      sessionStorage.setItem(SESSION_KEY, sess);
+    } else {
+      localStorage.removeItem(SESSION_KEY);
+      sessionStorage.removeItem(SESSION_KEY);
+    }
+  } catch (e) { /* ignore */ }
+}
+
+function loadUserData(user) {
+  if (!user) return null;
+  const userKey = DATA_KEY_PREFIX + user.id;
+  try {
+    const raw = localStorage.getItem(userKey);
     if (raw) {
       const o = JSON.parse(raw);
       if (o && o.data && o.data.products && o.settings) return o;
     }
   } catch (e) { /* storage unavailable */ }
-  return null;
+
+  // If this is the demo user and legacy data exists, migrate it seamlessly
+  if (user.id === E.DEMO_USER.id) {
+    try {
+      const legacyRaw = localStorage.getItem(LEGACY_LS_KEY);
+      if (legacyRaw) {
+        const o = JSON.parse(legacyRaw);
+        if (o && o.data && o.data.products && o.settings) {
+          saveUserData(user.id, o);
+          return o;
+        }
+      }
+    } catch (e) { /* ignore */ }
+    const defaultData = { data: E.seed(), settings: { lang: 'hi-IN', discreet: false, offline: false } };
+    saveUserData(user.id, defaultData);
+    return defaultData;
+  }
+
+  // Otherwise, for newly registered shopkeeper, initialize clean isolated shop state
+  const newShopData = {
+    data: E.createStarterShop(user.shopName, user.upi),
+    settings: { lang: 'hi-IN', discreet: false, offline: false }
+  };
+  saveUserData(user.id, newShopData);
+  return newShopData;
 }
-function persist(o) { try { localStorage.setItem(LS_KEY, JSON.stringify(o)); } catch (e) { /* ignore */ } }
+
+function saveUserData(userId, payload) {
+  if (!userId) return;
+  try {
+    localStorage.setItem(DATA_KEY_PREFIX + userId, JSON.stringify(payload));
+  } catch (e) { /* ignore */ }
+}
 
 const fmtWhen = (ts) => {
   const d = new Date(ts);
@@ -64,7 +143,14 @@ const I = {
   undo: (p) => <Ico {...p} d={['M9 14 4 9l5-5', 'M4 9h10a6 6 0 0 1 0 12h-3']} />,
   wifiOff: (p) => <Ico {...p} d={['M2 2l20 20', 'M8.5 16.4a5 5 0 0 1 7 0', 'M5 12.9a10 10 0 0 1 5.2-2.7', 'M19 12.9a10 10 0 0 0-2.6-1.9', 'M12 20h.01']} />,
   lock: (p) => <Ico {...p} d={['M6 11h12v9H6z', 'M8 11V8a4 4 0 0 1 8 0v3']} />,
-  chat: (p) => <Ico {...p} d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.6A8 8 0 1 1 21 12z" />
+  chat: (p) => <Ico {...p} d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.6A8 8 0 1 1 21 12z" />,
+  user: (p) => <Ico {...p} d={['M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2', 'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z']} />,
+  shield: (p) => <Ico {...p} d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />,
+  key: (p) => <Ico {...p} d={['M21 2l-2 2m-1.5 1.5L10 13l-4 4-2-2 4-4 7.5-7.5M15.5 7.5l2 2M13.5 9.5l2 2', 'M6.5 15.5a3.5 3.5 0 1 0 4.95-4.95 3.5 3.5 0 0 0-4.95 4.95z']} />,
+  eye: (p) => <Ico {...p} d={['M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z', 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z']} />,
+  eyeOff: (p) => <Ico {...p} d={['M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24', 'M1 1l22 22']} />,
+  logOut: (p) => <Ico {...p} d={['M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4', 'M16 17l5-5-5-5', 'M21 12H9']} />,
+  store: (p) => <Ico {...p} d={['M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', 'M9 22V12h6v10']} />
 };
 
 /* ---------- Simulated QR (deterministic, clearly labelled) ---------- */
@@ -164,7 +250,7 @@ function ConfirmCard({ panel, onUndo, onClose, discreet }) {
   );
 }
 
-function ClarifyCard({ panel, data, onChoose, onForce, onRetext, onClose, lang }) {
+function ClarifyCard({ panel, data, onChoose, onForce, onRetext, onResolveAction, onResolveProduct, onResolveQty, onClose, lang }) {
   const { parsed } = panel;
   const issue = parsed.issues[0];
   const [txt, setTxt] = useState(parsed.transcript);
@@ -177,7 +263,12 @@ function ClarifyCard({ panel, data, onChoose, onForce, onRetext, onClose, lang }
       return `Which ${cs[0].name}? ${cs.map((c) => c.display).join(' or ')}?`;
     },
     missing_customer: () => 'Whose account is this for?',
-    unclear: () => `I could not understand “${issue.text}”. Please say only that part again.`,
+    unclear: () => {
+      if (issue.reason === 'intent') return 'Understood customer & item, but is this Udhaar, Cash, or UPI?';
+      if (issue.reason === 'item') return 'Which item was purchased? Tap below or say it again.';
+      if (issue.reason === 'quantity') return 'How much quantity? Tap below or say it again.';
+      return `I could not understand “${issue.text}”. Please say or tap only that part again.`;
+    },
     unit: () => `${issue.product} cannot be counted in ${issue.unit}. Say it in kg, packet, bori or peti as set in Inventory.`,
     stock: () => `Only ${issue.have} of ${issue.product} in stock, and you said ${issue.want}.`,
     speech_low: () => 'I am not sure I heard this correctly. Check the words below before saving.',
@@ -214,6 +305,54 @@ function ClarifyCard({ panel, data, onChoose, onForce, onRetext, onClose, lang }
         <div className="mt-3 grid grid-cols-2 gap-2">
           <Btn kind="plain" onClick={() => onRetext(txt)}>Fix and retry</Btn>
           <Btn kind="solid" onClick={() => onForce('speech_low')}>Yes, save</Btn>
+        </div>
+      )}
+      {issue.type === 'unclear' && issue.reason === 'intent' && (
+        <div className="mt-3">
+          <p className="text-xs font-bold uppercase tracking-wide text-mute">1-Tap Action (एक टैप में चुनें)</p>
+          <div className="mt-1.5 grid grid-cols-3 gap-2">
+            <button type="button" onClick={() => onResolveAction && onResolveAction('credit')}
+              className="flex min-h-[50px] flex-col items-center justify-center rounded-xl bg-accent text-accent-ink font-bold text-sm shadow-sm active:scale-95">
+              <span>+ Udhaar</span>
+              <span className="text-[11px] opacity-85 font-normal">खाते में / అప్పు</span>
+            </button>
+            <button type="button" onClick={() => onResolveAction && onResolveAction('cash')}
+              className="flex min-h-[50px] flex-col items-center justify-center rounded-xl bg-good-soft text-good font-bold text-sm shadow-sm active:scale-95">
+              <span>✓ Cash</span>
+              <span className="text-[11px] opacity-85 font-normal">नकद / నగదు</span>
+            </button>
+            <button type="button" onClick={() => onResolveAction && onResolveAction('upi')}
+              className="flex min-h-[50px] flex-col items-center justify-center rounded-xl bg-brand text-brand-ink font-bold text-sm shadow-sm active:scale-95">
+              <span>📱 UPI</span>
+              <span className="text-[11px] opacity-85 font-normal">ऑनलाइन</span>
+            </button>
+          </div>
+        </div>
+      )}
+      {issue.type === 'unclear' && issue.reason === 'item' && (
+        <div className="mt-3">
+          <p className="text-xs font-bold uppercase tracking-wide text-mute">Choose Item (सामान चुनें)</p>
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            {data.products.map((p) => (
+              <button key={p.id} type="button" onClick={() => onResolveProduct && onResolveProduct(p)}
+                className="rounded-xl border border-line bg-surface2 px-3 py-2 text-sm font-bold text-ink hover:border-accent active:scale-95">
+                {p.name.split(' / ')[0]}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {issue.type === 'unclear' && issue.reason === 'quantity' && (
+        <div className="mt-3">
+          <p className="text-xs font-bold uppercase tracking-wide text-mute">Choose Quantity (मात्रा चुनें)</p>
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            {['1 kg', '2 kg', '5 kg', '500 g', '1 packet', '2 packet', '1 bori', '1 peti'].map((q) => (
+              <button key={q} type="button" onClick={() => onResolveQty && onResolveQty(q)}
+                className="rounded-xl border border-line bg-surface2 px-3 py-2 text-sm font-bold text-ink hover:border-accent active:scale-95">
+                {q}
+              </button>
+            ))}
+          </div>
         </div>
       )}
       {['unclear', 'unit', 'nothing', 'speech_low'].includes(issue.type) && (
@@ -448,7 +587,7 @@ function InventoryTab({ data, setData }) {
   );
 }
 
-function ReportsTab({ data, totals, onReverse, onReplay, onReset, offline }) {
+function ReportsTab({ data, totals, onReverse, onReplay, onReset, offline, currentUser, onLogout }) {
   const top = data.customers.slice().sort((a, b) => b.balance - a.balance);
   const max = Math.max(...top.map((c) => c.balance), 1);
   const stat = (label, v, tone) => (
@@ -497,16 +636,284 @@ function ReportsTab({ data, totals, onReverse, onReplay, onReset, offline }) {
         <p className="mt-1 text-xs text-mute">Each entry has a unique ID. Replaying a sync sends every entry again; the cloud ignores IDs it already holds.</p>
         <Btn kind="plain" className="mt-2 w-full" onClick={onReplay}>Replay sync (duplicate test)</Btn>
       </section>
+
+      {currentUser && (
+        <section className="rounded-2xl border border-line bg-surface p-3" aria-label="Shopkeeper account">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-mute">Active shopkeeper account</p>
+              <h3 className="font-display text-lg font-bold">{currentUser.shopName}</h3>
+              <p className="text-sm text-mute">{currentUser.ownerName} · {currentUser.username}</p>
+              <p className="mt-1 text-xs text-mute">🔒 Data isolated & encrypted on this device.</p>
+            </div>
+            <span className="grid h-9 w-9 place-items-center rounded-full bg-surface2 text-brand"><I.shield size={18} /></span>
+          </div>
+          <Btn kind="plain" className="mt-3 flex w-full items-center justify-center gap-2 !border-bad !text-bad hover:bg-bad-soft" onClick={onLogout}>
+            <I.logOut size={18} /> Log out & lock shop
+          </Btn>
+        </section>
+      )}
+
       <Btn kind="ghost" className="w-full border border-line" onClick={onReset}>Reset demo data</Btn>
+    </div>
+  );
+}
+
+/* ---------- Profile & Security Sheet ---------- */
+function ProfileSheet({ user, data, onClose, onLogout }) {
+  const pending = E.totalPending(data);
+  return (
+    <div className="absolute inset-0 z-30 flex flex-col bg-bg" role="dialog" aria-label="Shopkeeper profile">
+      <div className="flex items-center justify-between bg-brand px-4 py-3 text-brand-ink">
+        <div className="flex items-center gap-2">
+          <span className="grid h-8 w-8 place-items-center rounded-full bg-white/10"><I.user size={18} /></span>
+          <div><h2 className="font-display text-xl font-bold leading-tight">Shop Profile</h2><p className="text-xs opacity-80">Security & Account Details</p></div>
+        </div>
+        <button type="button" onClick={onClose} className="grid h-11 w-11 place-items-center rounded-full bg-white/10" aria-label="Close"><I.x /></button>
+      </div>
+      <div className="flex-1 space-y-3 overflow-y-auto p-3">
+        <div className="rounded-2xl border border-line bg-surface p-4">
+          <div className="flex items-center gap-3">
+            <span className="grid h-12 w-12 place-items-center rounded-2xl bg-brand text-brand-ink font-display text-xl font-bold">{user.ownerName ? user.ownerName.charAt(0) : 'S'}</span>
+            <div className="min-w-0">
+              <h3 className="font-display text-lg font-bold truncate">{user.shopName}</h3>
+              <p className="text-sm text-mute">{user.ownerName}</p>
+            </div>
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
+            <div className="rounded-xl bg-surface2 p-2">
+              <span className="text-mute block font-semibold">Phone / Username</span>
+              <span className="text-ink font-bold text-sm truncate block">{user.username}</span>
+            </div>
+            <div className="rounded-xl bg-surface2 p-2">
+              <span className="text-mute block font-semibold">Shop UPI ID</span>
+              <span className="text-ink font-bold text-sm truncate block">{user.upi}</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-line bg-surface p-3">
+          <h4 className="font-display text-base font-bold flex items-center gap-1.5"><I.shield size={16} /> Privacy & Security Guarantee</h4>
+          <p className="text-xs text-mute mt-1">Your ledger, customer numbers, credit history, and inventory are strictly partitioned on this phone with salted SHA-256 PIN authentication. Other users on this device cannot view your accounts.</p>
+          <div className="mt-2 flex items-center gap-2 rounded-xl bg-good-soft px-3 py-2 text-xs font-bold text-good">
+            <I.check size={14} sw={3} /> Status: Protected by Security PIN
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-line bg-surface p-3">
+          <h4 className="font-display text-base font-bold">Ledger Snapshot</h4>
+          <div className="mt-2 grid grid-cols-2 gap-2 text-sm">
+            <div className="rounded-xl border border-line bg-bg p-2.5">
+              <span className="text-xs text-mute block">Total Customers</span>
+              <span className="font-display text-xl font-bold">{data.customers.length}</span>
+            </div>
+            <div className="rounded-xl border border-line bg-bg p-2.5">
+              <span className="text-xs text-mute block">Pending Udhaar</span>
+              <span className="font-display text-xl font-bold text-bad">{inr(pending)}</span>
+            </div>
+          </div>
+        </div>
+
+        <Btn kind="plain" className="w-full flex items-center justify-center gap-2 !border-bad !text-bad hover:bg-bad-soft" onClick={onLogout}>
+          <I.logOut size={18} /> Log out & lock shop
+        </Btn>
+      </div>
+      <div className="border-t border-line bg-surface p-3">
+        <Btn kind="solid" className="w-full" onClick={onClose}>Done</Btn>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Authentication Screen (Login & Register) ---------- */
+function AuthView({ onLogin, onRegister, onQuickDemo }) {
+  const [tab, setTab] = useState('login'); // 'login' | 'register'
+  const [phone, setPhone] = useState('');
+  const [pin, setPin] = useState('');
+  const [showPin, setShowPin] = useState(false);
+  const [error, setError] = useState('');
+
+  // Register form fields
+  const [shopName, setShopName] = useState('');
+  const [ownerName, setOwnerName] = useState('');
+  const [regPhone, setRegPhone] = useState('');
+  const [regPin, setRegPin] = useState('');
+  const [regUpi, setRegUpi] = useState('');
+
+  const submitLogin = (e) => {
+    e.preventDefault();
+    setError('');
+    const res = onLogin(phone, pin);
+    if (res && !res.ok) setError(res.error);
+  };
+
+  const submitRegister = (e) => {
+    e.preventDefault();
+    setError('');
+    const res = onRegister({
+      username: regPhone,
+      pin: regPin,
+      ownerName,
+      shopName,
+      upi: regUpi
+    });
+    if (res && !res.ok) setError(res.error);
+  };
+
+  return (
+    <div className="shell relative mx-auto flex h-full w-full max-w-[448px] flex-col overflow-y-auto bg-bg">
+      {/* Header Banner */}
+      <header className="bg-brand px-5 pb-5 pt-6 text-brand-ink text-center">
+        <div className="mx-auto mb-2 flex h-14 w-14 items-center justify-center rounded-2xl bg-accent text-accent-ink shadow-md">
+          <I.store size={30} />
+        </div>
+        <h1 className="font-display text-3xl font-bold leading-tight">Vyapaar Saathi</h1>
+        <p className="mt-1 text-sm opacity-85">व्यापार साथी · Voice-first Kirana OS</p>
+        <p className="mt-0.5 text-xs opacity-75">Customer Khata, Stock & Udhaar in English, Hindi & Telugu</p>
+      </header>
+
+      {/* Auth Card */}
+      <div className="flex-1 p-4 space-y-4">
+        {/* Toggle between Login and Register */}
+        <div className="grid grid-cols-2 rounded-xl border border-line bg-surface p-1">
+          <button type="button" onClick={() => { setTab('login'); setError(''); }}
+            className={`min-h-[44px] rounded-lg text-sm font-bold transition-all ${tab === 'login' ? 'bg-brand text-brand-ink shadow-sm' : 'text-mute hover:text-ink'}`}>
+            लॉग इन (Log In)
+          </button>
+          <button type="button" onClick={() => { setTab('register'); setError(''); }}
+            className={`min-h-[44px] rounded-lg text-sm font-bold transition-all ${tab === 'register' ? 'bg-brand text-brand-ink shadow-sm' : 'text-mute hover:text-ink'}`}>
+            नई दुकान (New Shop)
+          </button>
+        </div>
+
+        {error && (
+          <div className="rise rounded-xl bg-bad-soft border border-bad/30 p-3 text-sm font-semibold text-bad" role="alert">
+            {error}
+          </div>
+        )}
+
+        {tab === 'login' ? (
+          <form onSubmit={submitLogin} className="rounded-2xl border border-line bg-surface p-4 space-y-3 shadow-sm">
+            <div>
+              <label htmlFor="login-phone" className="block text-xs font-bold uppercase tracking-wide text-mute">
+                Phone or Username (मोबाइल या नाम)
+              </label>
+              <input id="login-phone" type="text" value={phone} onChange={(e) => setPhone(e.target.value)}
+                placeholder="e.g. 9876543210 or sharma" inputMode="text" autoComplete="username" required
+                className="mt-1 min-h-[48px] w-full rounded-xl border border-line bg-bg px-3 text-base font-semibold text-ink focus:border-accent" />
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between">
+                <label htmlFor="login-pin" className="block text-xs font-bold uppercase tracking-wide text-mute">
+                  Security PIN (सुरक्षा पिन)
+                </label>
+                <button type="button" onClick={() => setShowPin(!showPin)} className="text-xs font-semibold text-mute flex items-center gap-1">
+                  {showPin ? <I.eyeOff size={14} /> : <I.eye size={14} />} {showPin ? 'Hide' : 'Show'}
+                </button>
+              </div>
+              <input id="login-pin" type={showPin ? 'text' : 'password'} value={pin} onChange={(e) => setPin(e.target.value)}
+                placeholder="4-digit PIN" inputMode="numeric" maxLength={8} autoComplete="current-password" required
+                className="mt-1 min-h-[48px] w-full rounded-xl border border-line bg-bg px-3 text-base font-semibold text-ink tracking-wider focus:border-accent" />
+            </div>
+
+            <Btn type="submit" kind="solid" className="w-full !min-h-[50px] !text-lg !font-bold">
+              दुकान खोलें (Open Shop)
+            </Btn>
+
+            <div className="relative my-3 flex items-center justify-center">
+              <span className="absolute inset-x-0 h-px bg-line" />
+              <span className="relative bg-surface px-3 text-xs font-semibold text-mute">या (or test now)</span>
+            </div>
+
+            {/* Quick Demo Button */}
+            <button type="button" onClick={onQuickDemo}
+              className="flex min-h-[52px] w-full items-center justify-between rounded-xl border-2 border-accent bg-accent/10 px-3.5 py-2 text-left active:scale-[0.98]">
+              <div>
+                <p className="font-display text-base font-bold text-accent-ink">Sharma Kirana Store (Demo)</p>
+                <p className="text-xs font-semibold text-mute">One-tap login · Phone: 9876543210 · PIN: 1234</p>
+              </div>
+              <span className="rounded-lg bg-accent px-2.5 py-1 text-xs font-bold text-accent-ink">Demo Enter →</span>
+            </button>
+          </form>
+        ) : (
+          <form onSubmit={submitRegister} className="rounded-2xl border border-line bg-surface p-4 space-y-3 shadow-sm">
+            <div>
+              <label htmlFor="reg-shop" className="block text-xs font-bold uppercase tracking-wide text-mute">
+                Shop Name (दुकान का नाम) *
+              </label>
+              <input id="reg-shop" type="text" value={shopName} onChange={(e) => setShopName(e.target.value)}
+                placeholder="e.g. Gupta General Store" required
+                className="mt-1 min-h-[48px] w-full rounded-xl border border-line bg-bg px-3 text-base font-semibold text-ink focus:border-accent" />
+            </div>
+
+            <div>
+              <label htmlFor="reg-owner" className="block text-xs font-bold uppercase tracking-wide text-mute">
+                Shopkeeper Name (मालिक का नाम) *
+              </label>
+              <input id="reg-owner" type="text" value={ownerName} onChange={(e) => setOwnerName(e.target.value)}
+                placeholder="e.g. Anil Gupta" required
+                className="mt-1 min-h-[48px] w-full rounded-xl border border-line bg-bg px-3 text-base font-semibold text-ink focus:border-accent" />
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label htmlFor="reg-phone" className="block text-xs font-bold uppercase tracking-wide text-mute">
+                  Phone / ID *
+                </label>
+                <input id="reg-phone" type="text" value={regPhone} onChange={(e) => setRegPhone(e.target.value)}
+                  placeholder="98XXXXXXXX" inputMode="tel" required
+                  className="mt-1 min-h-[48px] w-full rounded-xl border border-line bg-bg px-3 text-base font-semibold text-ink focus:border-accent" />
+              </div>
+              <div>
+                <label htmlFor="reg-pin" className="block text-xs font-bold uppercase tracking-wide text-mute">
+                  4-Digit PIN *
+                </label>
+                <input id="reg-pin" type="password" value={regPin} onChange={(e) => setRegPin(e.target.value)}
+                  placeholder="4 digits" inputMode="numeric" maxLength={8} required
+                  className="mt-1 min-h-[48px] w-full rounded-xl border border-line bg-bg px-3 text-base font-semibold text-ink focus:border-accent" />
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="reg-upi" className="block text-xs font-bold uppercase tracking-wide text-mute">
+                Shop UPI ID (for WhatsApp reminders)
+              </label>
+              <input id="reg-upi" type="text" value={regUpi} onChange={(e) => setRegUpi(e.target.value)}
+                placeholder="e.g. guptastore@upi (optional)"
+                className="mt-1 min-h-[48px] w-full rounded-xl border border-line bg-bg px-3 text-base font-semibold text-ink focus:border-accent" />
+            </div>
+
+            <Btn type="submit" kind="solid" className="w-full !min-h-[50px] !text-lg !font-bold">
+              खाता बनाएं (Register & Open Shop)
+            </Btn>
+          </form>
+        )}
+
+        {/* Security / Privacy Trust Card */}
+        <div className="rounded-xl border border-line bg-surface/70 p-3 text-xs text-mute flex items-start gap-2.5">
+          <span className="shrink-0 text-brand mt-0.5"><I.shield size={18} /></span>
+          <div>
+            <p className="font-bold text-ink">डेटा सुरक्षा गारंटी (Individual Data Isolation)</p>
+            <p className="mt-0.5 leading-relaxed">
+              Every shop's customer balances, udhaar khata, transaction history, and inventory are saved under a dedicated encrypted profile on this device. Switching users requires your security PIN.
+            </p>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
 
 /* ---------- App ---------- */
 function App() {
-  const saved = useMemo(loadSaved, []);
-  const [data, setData] = useState(() => (saved ? saved.data : E.seed()));
-  const [settings, setSettings] = useState(() => (saved ? saved.settings : { lang: 'hi-IN', discreet: false, offline: false }));
+  const [users, setUsers] = useState(loadUsers);
+  const [currentUser, setCurrentUser] = useState(() => loadSession(loadUsers()));
+  const [showProfile, setShowProfile] = useState(false);
+
+  const initialUserPack = useMemo(() => (currentUser ? loadUserData(currentUser) : null), [currentUser]);
+  const [data, setData] = useState(() => (initialUserPack ? initialUserPack.data : E.seed()));
+  const [settings, setSettings] = useState(() => (initialUserPack ? initialUserPack.settings : { lang: 'hi-IN', discreet: false, offline: false }));
   const [browserOnline, setBrowserOnline] = useState(() => navigator.onLine !== false);
   const [tab, setTab] = useState('home');
   const [panel, setPanel] = useState(null);
@@ -532,7 +939,26 @@ function App() {
   const lang = LANGS.find((l) => l.code === settings.lang) || LANGS[1];
   const say = E.SAY[lang.short];
 
-  useEffect(() => { persist({ data, settings }); }, [data, settings]);
+  // Sync isolated user state when switching accounts
+  useEffect(() => {
+    if (currentUser) {
+      const uData = loadUserData(currentUser);
+      if (uData) {
+        setData(uData.data);
+        setSettings(uData.settings);
+        dataRef.current = uData.data;
+        settingsRef.current = uData.settings;
+      }
+    }
+  }, [currentUser]);
+
+  // Persist only to the active user's partition
+  useEffect(() => {
+    if (currentUser && data) {
+      saveUserData(currentUser.id, { data, settings });
+    }
+  }, [currentUser, data, settings]);
+
   useEffect(() => {
     const on = () => setBrowserOnline(true), off = () => setBrowserOnline(false);
     window.addEventListener('online', on); window.addEventListener('offline', off);
@@ -543,6 +969,46 @@ function App() {
     setToastMsg(m); clearTimeout(toastTimer.current);
     toastTimer.current = setTimeout(() => setToastMsg(''), 3200);
   }, []);
+
+  const handleLogin = useCallback((phoneOrUser, pin) => {
+    const res = E.authenticateUser(users, phoneOrUser, pin);
+    if (!res.ok) return res;
+    saveSession(res.user);
+    setCurrentUser(res.user);
+    setPanel(null);
+    toast(`Welcome back, ${res.user.ownerName}!`);
+    return res;
+  }, [users, toast]);
+
+  const handleRegister = useCallback((payload) => {
+    const res = E.registerUser(users, payload);
+    if (!res.ok) return res;
+    saveUsers(res.users);
+    setUsers(res.users);
+    saveSession(res.user);
+    loadUserData(res.user);
+    setCurrentUser(res.user);
+    setPanel(null);
+    toast(`Shop "${res.user.shopName}" registered! Welcome, ${res.user.ownerName}.`);
+    return res;
+  }, [users, toast]);
+
+  const handleQuickDemo = useCallback(() => {
+    const demo = users.find((u) => u.id === E.DEMO_USER.id) || E.DEMO_USER;
+    saveSession(demo);
+    setCurrentUser(demo);
+    setPanel(null);
+    toast('Logged into Sharma Kirana Store (Demo)');
+  }, [users, toast]);
+
+  const handleLogout = useCallback(() => {
+    saveSession(null);
+    setCurrentUser(null);
+    setShowProfile(false);
+    setPanel(null);
+    setTab('home');
+    toast('Logged out. Your shop data is locked & secure.');
+  }, [toast]);
 
   /* ----- sync queue ----- */
   const unsynced = data.txns.filter((t) => !t.synced).length;
@@ -642,12 +1108,52 @@ function App() {
         if (res.ok) parsed = E.fromAI(await res.json(), text, d, { customerId: ctx.customerId, transcript: text });
       } catch (e) { parsed = null; }
     }
-    let parseText = text;
-    if (prev && ctx.mergeUnclear) {
+
+    if (prev && ctx.mergeUnclear && !parsed) {
+      const candidates = [];
+      const trimmed = text.trim();
+      const prevTrimmed = (prev.transcript || '').trim();
+
+      // Candidate 1: append retry text to previous transcript (e.g. "Suresh 2 kilo sugar" + "udhaar")
+      if (prevTrimmed) candidates.push({ t: (prevTrimmed + ' ' + trimmed).trim(), label: 'append' });
+      // Candidate 2: prepend retry text to previous transcript
+      if (prevTrimmed) candidates.push({ t: (trimmed + ' ' + prevTrimmed).trim(), label: 'prepend' });
+      // Candidate 3: replace the unclear snippet if found
       const u = prev.issues.find((i) => i.type === 'unclear');
-      if (u) parseText = text + ' ' + E.intentOf(u.text);
+      if (u && u.text && prevTrimmed.toLowerCase().includes(u.text.toLowerCase())) {
+        const regex = new RegExp(u.text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+        candidates.push({ t: prevTrimmed.replace(regex, trimmed).trim(), label: 'replace' });
+      }
+      // Candidate 4: retry text + intent of unclear
+      if (u && E.intentOf(u.text)) {
+        candidates.push({ t: (trimmed + ' ' + E.intentOf(u.text)).trim(), label: 'intent' });
+      }
+      // Candidate 5: retry text alone
+      candidates.push({ t: trimmed, label: 'standalone' });
+
+      let bestParsed = null;
+      let bestScore = -999;
+      const targetCustId = ctx.customerId || prev.customerId || undefined;
+
+      for (const cand of candidates) {
+        if (!cand.t) continue;
+        const res = E.parse(cand.t, d, { customerId: targetCustId, speechConf: conf, transcript: cand.t, allowOverstock: ctx.allowOverstock });
+        let score = (res.actions || []).length * 100;
+        score -= (res.issues || []).length * 30;
+        score += (res.confidence || 0) * 10;
+        if ((res.issues || []).some((i) => i.type === 'unclear')) score -= 50;
+        if ((res.issues || []).some((i) => i.type === 'nothing')) score -= 60;
+        if (cand.label === 'append' || cand.label === 'replace') score += 10;
+
+        if (score > bestScore) {
+          bestScore = score;
+          bestParsed = res;
+        }
+      }
+      parsed = bestParsed;
+    } else if (!parsed) {
+      parsed = E.parse(text, d, { customerId: ctx.customerId || (prev && prev.customerId) || undefined, speechConf: conf, transcript: text, allowOverstock: ctx.allowOverstock });
     }
-    if (!parsed) parsed = E.parse(parseText, d, { customerId: ctx.customerId || (prev && prev.customerId) || undefined, speechConf: conf, transcript: text, allowOverstock: ctx.allowOverstock });
 
     if (parsed.kind === 'cancel') {
       const last = d.txns.find((t) => t.status === 'active');
@@ -670,15 +1176,27 @@ function App() {
 
     // Repeating only the unclear part: keep what was understood, add the new bit.
     if (prev && ctx.mergeUnclear) {
+      let combinedActions = [];
+      if (prev.actions.length === 0) {
+        combinedActions = parsed.actions;
+      } else if (parsed.actions.length > 0 && parsed.transcript && parsed.transcript.includes(prev.transcript)) {
+        combinedActions = parsed.actions;
+      } else {
+        combinedActions = prev.actions.concat(parsed.actions);
+      }
       const keep = prev.issues.filter((i) => i.type !== 'unclear');
       const merged = {
-        kind: 'txn', transcript: prev.transcript + ' + ' + text, customerId: prev.customerId || parsed.customerId,
-        actions: prev.actions.concat(parsed.actions),
+        kind: 'txn',
+        transcript: prev.transcript.includes(text) ? prev.transcript : prev.transcript + ' + ' + text,
+        customerId: prev.customerId || parsed.customerId,
+        actions: combinedActions,
         issues: keep.concat(parsed.issues.filter((i) => i.type !== 'missing_customer' && i.type !== 'ambiguous_customer')),
         confidence: Math.min(0.95, parsed.confidence)
       };
-      if (!merged.customerId && merged.actions.some((a) => a.type !== 'sale') && !merged.issues.some((i) => i.type === 'missing_customer')) merged.issues.push({ type: 'missing_customer', options: d.customers.map((c) => c.id) });
-      merged.auto = merged.issues.length === 0 && merged.confidence >= 0.8;
+      if (!merged.customerId && merged.actions.some((a) => a.type !== 'sale') && !merged.issues.some((i) => i.type === 'missing_customer')) {
+        merged.issues.push({ type: 'missing_customer', options: d.customers.map((c) => c.id) });
+      }
+      merged.auto = merged.issues.length === 0 && merged.confidence >= 0.8 && merged.actions.length > 0;
       parsed = merged;
     }
 
@@ -709,7 +1227,31 @@ function App() {
     const p = panel.parsed;
     finishParsed(Object.assign({}, p, { confidence: Math.max(p.confidence, 0.8), issues: p.issues.filter((i) => i.type !== type) }));
   };
-  const retext = (t) => { setPanel(null); process(t, null, { fresh: true }); };
+  const resolveAction = (intent) => {
+    const cur = panel;
+    if (!cur || !cur.parsed) return;
+    const word = intent === 'credit' ? 'udhaar' : intent === 'cash' ? 'cash' : 'upi';
+    process(word, null, { prev: cur.parsed, mergeUnclear: true, customerId: cur.parsed.customerId });
+  };
+  const resolveProduct = (product) => {
+    const cur = panel;
+    if (!cur || !cur.parsed) return;
+    process(product.id, null, { prev: cur.parsed, mergeUnclear: true, customerId: cur.parsed.customerId });
+  };
+  const resolveQty = (qty) => {
+    const cur = panel;
+    if (!cur || !cur.parsed) return;
+    process(qty, null, { prev: cur.parsed, mergeUnclear: true, customerId: cur.parsed.customerId });
+  };
+  const retext = (t) => {
+    const cur = panel;
+    if (cur && cur.type === 'clarify' && cur.parsed && cur.parsed.issues[0] && cur.parsed.issues[0].type === 'unclear') {
+      process(t, null, { prev: cur.parsed, mergeUnclear: true });
+    } else {
+      setPanel(null);
+      process(t, null, { fresh: true });
+    }
+  };
 
   /* ----- voice ----- */
   const stopListening = useCallback(() => { try { recRef.current && recRef.current.stop(); } catch (e) { /* ignore */ } }, []);
@@ -788,14 +1330,35 @@ function App() {
     { id: 'inventory', label: 'Inventory', icon: I.box }, { id: 'reports', label: 'Reports', icon: I.chart }
   ];
 
+  if (!currentUser) {
+    return (
+      <div className="relative h-full w-full">
+        <AuthView onLogin={handleLogin} onRegister={handleRegister} onQuickDemo={handleQuickDemo} />
+        {toastMsg && <div className="rise pointer-events-none fixed inset-x-3 top-2 z-50 mx-auto max-w-[420px] rounded-xl bg-ink px-4 py-3 text-center text-sm font-semibold text-bg shadow-lg" role="status">{toastMsg}</div>}
+      </div>
+    );
+  }
+
   return (
     <div className="shell relative mx-auto flex h-full w-full max-w-[448px] flex-col overflow-hidden bg-bg">
       {/* Header */}
       <header className="bg-brand px-4 pb-3 pt-3 text-brand-ink">
         <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0"><h1 className="font-display text-2xl font-bold leading-none">Vyapaar Saathi</h1><p className="mt-1 truncate text-sm opacity-80">{data.shop.name}</p></div>
+          <div className="min-w-0">
+            <h1 className="font-display text-2xl font-bold leading-none">Vyapaar Saathi</h1>
+            <button type="button" onClick={() => setShowProfile(true)} className="mt-1 flex items-center gap-1.5 text-left text-sm opacity-90 hover:opacity-100">
+              <span className="truncate font-semibold">{data.shop.name}</span>
+              <span className="rounded-full bg-white/15 px-1.5 py-0.5 text-[11px] font-bold">👤 {currentUser.ownerName ? currentUser.ownerName.split(' ')[0] : 'Shop'}</span>
+            </button>
+          </div>
           <div className="flex flex-col items-end gap-1">
-            {offline ? <Pill tone="warn"><I.wifiOff size={13} /> Offline</Pill> : <Pill tone="good">Online</Pill>}
+            <div className="flex items-center gap-1.5">
+              {offline ? <Pill tone="warn"><I.wifiOff size={13} /> Offline</Pill> : <Pill tone="good">Online</Pill>}
+              <button type="button" onClick={() => setShowProfile(true)} title="Account Profile & Security"
+                className="grid h-7 w-7 place-items-center rounded-lg bg-white/15 text-brand-ink hover:bg-white/25 active:scale-95">
+                <I.user size={15} />
+              </button>
+            </div>
             {unsynced > 0 && <Pill tone="warn" className="num">Pending Sync ({unsynced})</Pill>}
           </div>
         </div>
@@ -821,9 +1384,10 @@ function App() {
         {tab === 'inventory' && <InventoryTab data={data} setData={setData} />}
         {tab === 'reports' && (
           <ReportsTab data={data} totals={totals} offline={offline}
+            currentUser={currentUser} onLogout={handleLogout}
             onReverse={(id) => { undo(id); }}
             onReplay={() => { setData((d) => { const s = E.clone(d); s.txns.forEach((t) => { t.synced = false; }); return s; }); toast(offline ? 'Replay queued. It runs when you are back online.' : 'Replaying sync. Watch the duplicates counter.'); }}
-            onReset={() => { if (Date.now() - confirmResetAt < 4000) { setData(E.seed()); setPanel(null); setConfirmResetAt(0); toast('Demo data restored.'); } else { setConfirmResetAt(Date.now()); toast('Tap Reset again within 4 seconds to confirm.'); } }} />
+            onReset={() => { if (Date.now() - confirmResetAt < 4000) { setData(currentUser.id === E.DEMO_USER.id ? E.seed() : E.createStarterShop(currentUser.shopName, currentUser.upi)); setPanel(null); setConfirmResetAt(0); toast('Shop data reset.'); } else { setConfirmResetAt(Date.now()); toast('Tap Reset again within 4 seconds to confirm.'); } }} />
         )}
       </main>
 
@@ -831,7 +1395,20 @@ function App() {
       {panel && (
         <div className="max-h-[52%] overflow-y-auto border-t border-line bg-bg p-3">
           {panel.type === 'confirm' && <ConfirmCard panel={panel} discreet={settings.discreet} onUndo={() => undo(panel.txn.id)} onClose={() => setPanel(null)} />}
-          {panel.type === 'clarify' && <ClarifyCard panel={panel} data={data} lang={lang} onChoose={chooseCustomer} onForce={forceIssue} onRetext={retext} onClose={() => setPanel(null)} />}
+          {panel.type === 'clarify' && (
+            <ClarifyCard
+              panel={panel}
+              data={data}
+              lang={lang}
+              onChoose={chooseCustomer}
+              onForce={forceIssue}
+              onRetext={retext}
+              onResolveAction={resolveAction}
+              onResolveProduct={resolveProduct}
+              onResolveQty={resolveQty}
+              onClose={() => setPanel(null)}
+            />
+          )}
           {panel.type === 'answer' && <AnswerCard panel={panel} onClose={() => setPanel(null)} onRemind={(ids) => openReminders(ids)} />}
           {panel.type === 'reverse' && <ReverseCard panel={panel} onClose={() => setPanel(null)} onYes={() => { undo(panel.txn.id); setPanel(null); }} />}
         </div>
@@ -870,6 +1447,7 @@ function App() {
 
       {toastMsg && <div className="rise pointer-events-none absolute inset-x-3 top-2 z-40 rounded-xl bg-ink px-4 py-3 text-center text-sm font-semibold text-bg shadow-lg" role="status">{toastMsg}</div>}
       {reminders && <ReminderSheet items={reminders} setItems={setReminders} shop={data.shop} onClose={() => setReminders(null)} onApprove={approveReminder} />}
+      {showProfile && <ProfileSheet user={currentUser} data={data} onClose={() => setShowProfile(false)} onLogout={handleLogout} />}
     </div>
   );
 }

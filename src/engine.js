@@ -5,6 +5,7 @@
 
   /* ---------- Lexicon ---------- */
   const DEV_DIGITS = { '०': '0', '१': '1', '२': '2', '३': '3', '४': '4', '५': '5', '६': '6', '७': '7', '८': '8', '९': '9' };
+  const TEL_DIGITS = { '౦': '0', '౧': '1', '౨': '2', '౩': '3', '౪': '4', '౫': '5', '౬': '6', '౭': '7', '౮': '8', '౯': '9' };
 
   // Devanagari / Telugu script words that browsers return from hi-IN / te-IN recognition, mapped to Latin tokens.
   const SCRIPT_MAP = [
@@ -15,7 +16,11 @@
     ['दूध', ' doodh '], ['चावल', ' chawal '], ['तेल', ' tel '], ['दाल', ' dal '],
     ['बोरी', ' bori '], ['पेटी', ' peti '], ['पाव', ' paav '], ['गलती', ' galti '], ['रद्द', ' cancel '],
     ['लिख', ' likh '], ['रुपये', ' rupees '], ['रुपए', ' rupees '], ['डेयरी', ' dairy '],
-    ['इलेक्ट्रीशियन', ' electrician '], ['दिए', ' diye '], ['दिये', ' diye '], ['कितना', ' kitna '],
+    ['इलेक्ट्रीशियन', ' electrician '], ['दिया', ' diya '], ['दिए', ' diye '], ['दिये', ' diye '],
+    ['लिया', ' liya '], ['लिये', ' liye '], ['खाता', ' khata '], ['खाते', ' khata '],
+    ['मिला', ' mila '], ['मिले', ' mile '],
+    ['जमा', ' jama '], ['पेमेंट', ' payment '], ['भुगतान', ' payment '], ['बेचा', ' becha '], ['पैकेट', ' packet '],
+    ['कितना', ' kitna '],
     ['कितनी', ' kitna '], ['कौन', ' kaun '], ['दिखाओ', ' dikhao '], ['बिक्री', ' bikri '],
     ['आज', ' aaj '], ['बाकी', ' baaki '], ['भेजो', ' bhejo '], ['याद', ' yaad '], ['रिमाइंडर', ' reminder '],
     ['రమేష్', ' ramesh '], ['రమేశ్', ' ramesh '], ['సురేష్', ' suresh '], ['సురేశ్', ' suresh '],
@@ -23,17 +28,24 @@
     ['పాలు', ' paalu '], ['నూనె', ' nune '], ['కందిపప్పు', ' dal '], ['పప్పు', ' dal '],
     ['నగదు', ' cash '], ['క్యాష్', ' cash '], ['యూపీఐ', ' upi '], ['అప్పు', ' udhaar '],
     ['క్రెడిట్', ' credit '], ['కిలో', ' kilo '], ['బస్తా', ' bori '], ['పేటి', ' peti '],
-    ['రాయి', ' raayi '], ['వద్దు', ' cancel '], ['తప్పు', ' galti '], ['రూపాయలు', ' rupees '],
-    ['ఎంత', ' enta '], ['ఎవరు', ' evaru '], ['చూపించు', ' chupinchu '], ['అమ్మకాలు', ' ammakalu '],
+    ['రాయి', ' raayi '], ['రాయండి', ' raayi '], ['రాసాడు', ' raayi '],
+    ['ఇచ్చాను', ' ichadu '], ['ఇచ్చాడు', ' ichadu '], ['ఇచ్చారు', ' ichadu '], ['ఇచ్చింది', ' ichadu '],
+    ['తీసుకున్నాడు', ' teeskunnadu '], ['తీసుకెళ్లాడు', ' teeskelladu '],
+    ['చెల్లించాడు', ' paid '], ['చెల్లించారు', ' paid '], ['ప్యాకెట్', ' packet '],
+    ['వచ్చింది', ' received '], ['వచ్చాయి', ' received '], ['నుండి', ' '], ['నుంచి', ' '],
+    ['వద్దు', ' cancel '], ['తప్పు', ' galti '], ['రూపాయలు', ' rupees '],
+    ['డైరీ', ' dairy '], ['డైరీవాలా', ' dairy '], ['ఎలక్ట్రీషియన్', ' electrician '],
+    ['ఎంత', ' enta '], ['ఎవరు', ' evaru '], ['ఎవరికి', ' evariki '], ['ఎవరి', ' evari '],
+    ['చూపించు', ' chupinchu '], ['అమ్మకాలు', ' ammakalu '], ['ఖాతా', ' khata '],
     ['ఈ రోజు', ' today '], ['రిమైండర్', ' reminder ']
   ];
 
   const PRODUCT_ALIASES = {
-    sugar: ['sugar', 'cheeni', 'chini', 'chinni', 'shakkar', 'sakkar', 'panchadara', 'pancadara'],
-    rice: ['rice', 'biyyam', 'biyam', 'biyyamu', 'chawal', 'chaval'],
-    milk: ['milk', 'doodh', 'dudh', 'paalu', 'palu', 'paal'],
-    oil: ['oil', 'tel', 'nune', 'noone'],
-    dal: ['dal', 'daal', 'dhal', 'toor', 'tur', 'kandipappu', 'pappu', 'arhar']
+    sugar: ['sugar', 'cheeni', 'chini', 'chinni', 'cheni', 'suagr', 'suger', 'shakkar', 'sakkar', 'shakar', 'panchadara', 'pancadara'],
+    rice: ['rice', 'biyyam', 'biyam', 'biyyamu', 'chawal', 'chaval', 'chaawal', 'chawla', 'arisi'],
+    milk: ['milk', 'doodh', 'dudh', 'dudhh', 'dhoodh', 'paalu', 'palu', 'paal'],
+    oil: ['oil', 'oils', 'tel', 'tail', 'nune', 'noone'],
+    dal: ['dal', 'daal', 'dhal', 'dall', 'toor', 'tur', 'tuvar', 'kandipappu', 'pappu', 'arhar']
   };
 
   const NUM_UNITS = {
@@ -57,10 +69,21 @@
   };
 
   const W = (a) => new Set(a);
-  const CASH_W = W(['cash', 'nakad', 'nakdi', 'naqad', 'cashu', 'kaash']);
-  const UPI_W = W(['upi', 'gpay', 'phonepe', 'paytm', 'online', 'bhim']);
-  const CREDIT_W = W(['udhaar', 'udhar', 'uadhar', 'credit', 'baaki', 'baki', 'likh', 'likho', 'likhdo', 'raayi', 'rayi', 'raasi', 'rasi', 'vrayi', 'appu', 'khata', 'khaata', 'add']);
-  const SALE_W = W(['becha', 'bech', 'beche', 'sold', 'sale', 'sell', 'ammaadu', 'ammanu']);
+  const CASH_W = W(['cash', 'nakad', 'nakdi', 'naqad', 'cashu', 'kaash', 'rokt', 'rokad']);
+  const UPI_W = W(['upi', 'gpay', 'phonepe', 'paytm', 'online', 'bhim', 'netbanking']);
+  const PAYMENT_W = W([
+    'paid', 'pay', 'payment', 'diya', 'diye', 'diyo', 'diisadu', 'ichadu', 'ichaadu', 'ichindi',
+    'bheja', 'bheje', 'jama', 'deposit', 'deposited', 'credited', 'received', 'mila', 'mile',
+    'aaya', 'aaye', 'de gaya', 'pampadu', 'iccharu', 'pettadu', 'settle', 'settled', 'clear', 'cleared'
+  ]);
+  const CREDIT_W = W([
+    'udhaar', 'udhar', 'uadhar', 'credit', 'baaki', 'baki', 'likh', 'likho', 'likhdo', 'likhlo',
+    'raayi', 'rayi', 'raasi', 'rasi', 'vrayi', 'appu', 'khata', 'khaata', 'khate', 'khaate',
+    'add', 'naam', 'chadha', 'chadhado', 'chadhao', 'daal', 'daaldo', 'dalo', 'daldo', 'account',
+    'khatabook', 'ledger', 'baki', 'chadao', 'le gaya', 'legaya', 'le gaye', 'liya', 'liye',
+    'teeskunnadu', 'teskunnadu', 'teeskelladu', 'teesukelladu', 'ivvandi', 'ivvu', 'ivvali'
+  ]);
+  const SALE_W = W(['becha', 'bech', 'beche', 'sold', 'sale', 'sell', 'ammaadu', 'ammanu', 'ammadu', 'ammindi']);
   const CANCEL_W = W(['cancel', 'galti', 'undo', 'ruko', 'wapas', 'thappu', 'galat', 'delete', 'remove', 'stop']);
   const TAG_W = { dairy: ['dairy', 'dairywala'], electrician: ['electrician', 'electric', 'bijli', 'bijliwala'] };
 
@@ -78,9 +101,15 @@
     if (Math.abs(m - n) > 1) return 2;
     const d = Array.from({ length: m + 1 }, (_, i) => [i]);
     for (let j = 1; j <= n; j++) d[0][j] = j;
-    for (let i = 1; i <= m; i++)
-      for (let j = 1; j <= n; j++)
-        d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    for (let i = 1; i <= m; i++) {
+      for (let j = 1; j <= n; j++) {
+        const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+        d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost);
+        if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+          d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+        }
+      }
+    }
     return d[m][n];
   }
 
@@ -118,13 +147,22 @@
 
   function preprocess(text) {
     let s = String(text || '').toLowerCase();
-    s = s.replace(/[०-९]/g, (d) => DEV_DIGITS[d]);
+    s = s.replace(/[०-९]/g, (d) => DEV_DIGITS[d]).replace(/[౦-౯]/g, (d) => TEL_DIGITS[d]);
+    s = s.replace(/\b([a-z]+)(ji|bhai|bhaiya|garu|anna|saab|sahab|babu)\b/g, (m, p1, p2) => p1 + ' ' + p2);
     SCRIPT_MAP.forEach(([src, dst]) => { s = s.split(src).join(dst); });
     s = s.replace(/₹/g, ' rupees ').replace(/\brs\.?(?=\s|\d|$)/g, ' rupees ')
       .replace(/(\d),(?=\d{3}(?!\d))/g, '$1')
       .replace(/cooking oil/g, 'oil').replace(/(tur|toor|kandi)\s*(dal|daal|pappu)/g, 'dal')
       .replace(/google\s*pay/g, 'upi').replace(/phone\s*pe/g, 'phonepe')
-      .replace(/kilo\s*gram\w*/g, 'kilo').replace(/\bmore than\b/g, ' morethan ');
+      .replace(/kilo\s*gram\w*/g, 'kilo').replace(/\bmore than\b/g, ' morethan ')
+      .replace(/\bke\s+khate?\s*(?:me|par|pe)?\b/g, ' khata ')
+      .replace(/\bke\s+naam\s*(?:par|pe)?\b/g, ' naam ')
+      .replace(/\bde\s+diya\b/g, ' diya ')
+      .replace(/\bde\s+do\b/g, ' diya ')
+      .replace(/\bdaal\s+do\b/g, ' khata ')
+      .replace(/\bchadha\s+do\b/g, ' khata ')
+      .replace(/\ble\s+gaya\b/g, ' legaya ')
+      .replace(/\ble\s+gaye\b/g, ' legaya ');
     const raw = s.split(/[,;।\n?!]+|\.(?=\s|$)|\b(?:aur|and|mariyu|tatha|phir|then|plus)\b/);
     const clauses = raw.map((c) => collapseNumbers(tokenize(c))).filter((t) => t.length);
     return { clauses, all: [].concat(...clauses), text: s };
@@ -138,12 +176,19 @@
 
   function pricePerBase(p) { return p.price / (p.units[p.sellUnit] || 1); }
 
+  function isIntentToken(t) {
+    return PAYMENT_W.has(t) || CREDIT_W.has(t) || CASH_W.has(t) || UPI_W.has(t) || SALE_W.has(t);
+  }
+
   function findProduct(tokens, products) {
     for (let i = 0; i < tokens.length; i++) {
       const t = tokens[i];
       for (const p of products) {
         const al = PRODUCT_ALIASES[p.id] || [];
-        if (al.includes(t) || (t.length >= 6 && al.some((a) => a.length >= 6 && lev(a, t) <= 1))) return { idx: i, product: p };
+        if (al.includes(t)) return { idx: i, product: p };
+        if (!isIntentToken(t) && !unitOf(t) && t.length >= 4 && al.some((a) => a.length >= 4 && lev(a, t) <= 1)) {
+          return { idx: i, product: p };
+        }
       }
     }
     return null;
@@ -216,8 +261,8 @@
     }
     if (!hits.length) {
       for (const t of tokens) {
-        if (t.length < 5 || isDigit(t) || PRODUCT_ALIASES.sugar.includes(t)) continue;
-        const matched = customers.filter((c) => customerAliases(c).some((a) => a.length >= 5 && lev(a, t) <= 1));
+        if (t.length < 4 || isDigit(t) || isIntentToken(t) || PRODUCT_ALIASES.sugar.includes(t)) continue;
+        const matched = customers.filter((c) => customerAliases(c).some((a) => a.length >= 4 && lev(a, t) <= 1));
         if (matched.length) { hits.push({ token: t, list: matched, fuzzy: true }); break; }
       }
     }
@@ -244,6 +289,7 @@
       const used = new Set();
       const hasCash = t.some((x) => CASH_W.has(x));
       const hasUpi = t.some((x) => UPI_W.has(x));
+      const hasPay = t.some((x) => PAYMENT_W.has(x));
       const hasCredit = t.some((x) => CREDIT_W.has(x));
       const hasSale = t.some((x) => SALE_W.has(x));
       const prod = findProduct(t, products);
@@ -252,7 +298,7 @@
 
       if (prod) {
         const q = findQty(t, prod.idx, used);
-        if (!q) { issues.push({ type: 'unclear', text: clauseText, reason: 'quantity' }); confidence -= 0.35; continue; }
+        if (!q) { issues.push({ type: 'unclear', text: clauseText, reason: 'quantity', product: prod.product }); confidence -= 0.35; continue; }
         const conv = toBase(prod.product, q.unit, q.n);
         if (!conv.ok) { issues.push({ type: 'unit', product: prod.product.name, unit: q.unit, text: clauseText }); confidence -= 0.35; continue; }
         if (conv.assumed || q.assumedN) confidence -= 0.2;
@@ -263,28 +309,35 @@
         if (inherit) confidence -= 0.05;
         if (hasCredit || inherit) actions.push(Object.assign({ type: 'credit_sale' }, base));
         else if (hasCash || hasUpi || hasSale) actions.push(Object.assign({ type: 'sale', method: hasUpi && !hasCash ? 'upi' : 'cash' }, base));
-        else { issues.push({ type: 'unclear', text: clauseText, reason: 'intent' }); confidence -= 0.35; }
+        else if (hasPay) actions.push(Object.assign({ type: 'sale', method: hasUpi ? 'upi' : 'cash' }, base));
+        else {
+          issues.push({ type: 'unclear', text: clauseText, reason: 'intent', product: prod.product, qty: q, base });
+          confidence -= 0.35;
+        }
         continue;
       }
 
       if (t.some((x) => unitOf(x)) && (amountIdx().length || t.some((x) => numWordValue(x) != null))) {
-        issues.push({ type: 'unclear', text: clauseText, reason: 'item' });
+        const u = unitOf(t.find((x) => unitOf(x)));
+        issues.push({ type: 'unclear', text: clauseText, reason: 'item', unit: u });
         confidence -= 0.35;
         continue;
       }
 
       const amts = amountIdx();
-      if (hasCash || hasUpi) {
+      if (hasCash || hasUpi || hasPay) {
         if (!amts.length) { issues.push({ type: 'unclear', text: clauseText, reason: 'amount' }); confidence -= 0.35; continue; }
         const methodIdx = t.map((x, i) => (CASH_W.has(x) ? { i, m: 'cash' } : UPI_W.has(x) ? { i, m: 'upi' } : null)).filter(Boolean);
         for (const ai of amts) {
-          const m = methodIdx.slice().sort((a, b) => Math.abs(a.i - ai) - Math.abs(b.i - ai))[0].m;
+          const m = methodIdx.length
+            ? methodIdx.slice().sort((a, b) => Math.abs(a.i - ai) - Math.abs(b.i - ai))[0].m
+            : (hasUpi ? 'upi' : 'cash');
           actions.push({ type: 'payment', method: m, amount: parseFloat(t[ai]) });
         }
       } else if (hasCredit && amts.length) {
         actions.push({ type: 'credit_amount', amount: parseFloat(t[amts[0]]) });
       } else if (amts.length) {
-        issues.push({ type: 'unclear', text: clauseText, reason: 'intent' });
+        issues.push({ type: 'unclear', text: clauseText, reason: 'intent', amount: parseFloat(t[amts[0]]) });
         confidence -= 0.35;
       }
     }
@@ -331,7 +384,7 @@
     if (has(['remind', 'reminder', 'reminders', 'yaad', 'gurtu', 'whatsapp', 'bhejo', 'bhej']) && !has(['diye', 'kiya', 'chesadu']))
       return { kind: 'query', type: 'reminder', customerIds: cust.list.length === 1 ? [cust.list[0].id] : null };
     if (has(['low', 'kam']) && has(['stock'])) return { kind: 'query', type: 'lowstock' };
-    if (has(['who', 'kaun', 'kisko', 'kiske', 'kis', 'evaru', 'which', 'list', 'show', 'dikhao', 'batao', 'chupinchu']) &&
+    if (has(['who', 'kaun', 'kisko', 'kiske', 'kiska', 'kis', 'evaru', 'evariki', 'evari', 'which', 'list', 'show', 'dikhao', 'batao', 'chupinchu']) &&
       has(['owe', 'owes', 'owed', 'udhaar', 'baaki', 'pending', 'dena', 'ivvali', 'appu']) && !prod)
       return { kind: 'query', type: 'debtors', threshold: digits.length ? digits[0] : 0 };
     if (has(['balance', 'kitna', 'how', 'enta', 'pending', 'baaki', 'owe']) && cust.list.length >= 1 && !digits.length && !has(['cash', 'upi']))
@@ -589,12 +642,123 @@
     };
   }
 
-  // Intent words (udhaar/cash/UPI/sale) in an already-normalised clause, so a repeated item can inherit them.
+  // Intent words (udhaar/cash/UPI/sale/payment) in an already-normalised clause, so a repeated item can inherit them.
   function intentOf(str) {
-    return tokenize(String(str || '')).filter((t) => CASH_W.has(t) || UPI_W.has(t) || CREDIT_W.has(t) || SALE_W.has(t)).join(' ');
+    return tokenize(String(str || '')).filter((t) => CASH_W.has(t) || UPI_W.has(t) || CREDIT_W.has(t) || SALE_W.has(t) || PAYMENT_W.has(t)).join(' ');
   }
 
-  const Engine = { intentOf, parse, fromAI, applyTxn, undoTxn, totals, lowStock, totalPending, answer, SAY, buildReminder, seed, fmtStock, fmtBase, pricePerBase, inr, actionLabel, sameDay, clone, uid, round2, preprocess };
+  /* ---------- Authentication & Multi-user isolation helpers ---------- */
+  function sha256(ascii) {
+    function rightRotate(value, amount) { return (value >>> amount) | (value << (32 - amount)); }
+    const mathPow = Math.pow; const maxWord = mathPow(2, 32); let i, j; let result = ''; const words = [];
+    const asciiBitLength = ascii.length * 8; let hash = []; const k = []; let primeCounter = 0; const isComposite = {};
+    for (let candidate = 2; primeCounter < 64; candidate++) {
+      if (!isComposite[candidate]) {
+        for (i = candidate * candidate; i < 313; i += candidate) isComposite[i] = true;
+        hash[primeCounter] = (mathPow(candidate, 0.5) * maxWord) | 0;
+        k[primeCounter++] = (mathPow(candidate, 1 / 3) * maxWord) | 0;
+      }
+    }
+    hash = hash.slice(0, 8); ascii += '\x80';
+    while ((ascii.length % 64) - 56) ascii += '\x00';
+    for (i = 0; i < ascii.length; i++) { j = ascii.charCodeAt(i); words[i >> 2] |= j << (((3 - i) % 4) * 8); }
+    words[words.length] = (asciiBitLength / maxWord) | 0; words[words.length] = asciiBitLength | 0;
+    for (j = 0; j < words.length;) {
+      const w = words.slice(j, (j += 16)); const oldHash = hash; hash = hash.slice(0, 8);
+      for (i = 0; i < 64; i++) {
+        const w15 = w[i - 15], w2 = w[i - 2];
+        const s0 = rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3);
+        const s1 = rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10);
+        const ch = (hash[4] & hash[5]) ^ (~hash[4] & hash[6]);
+        const maj = (hash[0] & hash[1]) ^ (hash[0] & hash[2]) ^ (hash[1] & hash[2]);
+        const temp1 = hash[7] + (rightRotate(hash[4], 6) ^ rightRotate(hash[4], 11) ^ rightRotate(hash[4], 25)) + ch + k[i] + (w[i] = i < 16 ? w[i] : (w[i - 16] + s0 + w[i - 7] + s1) | 0);
+        const temp2 = (rightRotate(hash[0], 2) ^ rightRotate(hash[0], 13) ^ rightRotate(hash[0], 22)) + maj;
+        hash = [(temp1 + temp2) | 0, hash[0], hash[1], hash[2], (hash[3] + temp1) | 0, hash[4], hash[5], hash[6]];
+      }
+      for (i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+    }
+    for (i = 0; i < 8; i++) {
+      for (let b = 3; b >= 0; b--) {
+        const bval = (hash[i] >> (8 * b)) & 255;
+        result += (bval < 16 ? '0' : '') + bval.toString(16);
+      }
+    }
+    return result;
+  }
+
+  const DEMO_USER = {
+    id: 'u_sharma',
+    username: '9876543210',
+    altUsername: 'sharma',
+    ownerName: 'Ramesh Sharma',
+    shopName: 'Sharma Kirana Store',
+    upi: 'sharmakirana@upi',
+    salt: 'demo_salt_sharma',
+    hash: sha256('demo_salt_sharma:1234'),
+    createdAt: 1700000000000
+  };
+
+  function createStarterShop(shopName, upi) {
+    return {
+      shop: { name: shopName || 'My Kirana Store', upi: upi || 'shop@upi' },
+      products: [
+        { id: 'sugar', name: 'Sugar / Cheeni', price: 45, sellUnit: 'kg', base: 'kg', units: {}, stock: 50, low: 10 },
+        { id: 'rice', name: 'Rice / Biyyam', price: 1250, sellUnit: 'bori', base: 'kg', units: { bori: 25 }, stock: 100, low: 25 },
+        { id: 'milk', name: 'Milk / Doodh', price: 30, sellUnit: 'packet', base: 'packet', units: {}, stock: 30, low: 15 },
+        { id: 'oil', name: 'Cooking Oil', price: 1400, sellUnit: 'peti', base: 'litre', units: { peti: 10 }, stock: 20, low: 10 },
+        { id: 'dal', name: 'Tur Dal', price: 160, sellUnit: 'kg', base: 'kg', units: {}, stock: 25, low: 10 }
+      ],
+      customers: [],
+      txns: [],
+      cloud: { ids: [], blocked: 0 }
+    };
+  }
+
+  function registerUser(users, payload) {
+    const username = String(payload.username || '').trim().toLowerCase();
+    const pin = String(payload.pin || '').trim();
+    const ownerName = String(payload.ownerName || '').trim();
+    const shopName = String(payload.shopName || '').trim();
+    const upi = String(payload.upi || '').trim();
+
+    if (!username || username.length < 3) return { ok: false, error: 'Username/Phone must be at least 3 characters.' };
+    if (!pin || pin.length < 4) return { ok: false, error: 'PIN must be at least 4 digits.' };
+    if (!ownerName) return { ok: false, error: 'Please enter shopkeeper name.' };
+    if (!shopName) return { ok: false, error: 'Please enter shop name.' };
+
+    const exists = (users || []).some((u) => u.username.toLowerCase() === username || (u.altUsername && u.altUsername.toLowerCase() === username));
+    if (exists) return { ok: false, error: 'An account with this phone or username already exists.' };
+
+    const salt = uid();
+    const hash = sha256(salt + ':' + pin);
+    const newUser = {
+      id: 'u_' + uid(),
+      username,
+      ownerName,
+      shopName,
+      upi: upi || (username.replace(/[^a-zA-Z0-9]/g, '') + '@upi'),
+      salt,
+      hash,
+      createdAt: Date.now()
+    };
+    return { ok: true, user: newUser, users: (users || []).concat(newUser) };
+  }
+
+  function authenticateUser(users, identifier, pin) {
+    const id = String(identifier || '').trim().toLowerCase();
+    const p = String(pin || '').trim();
+    if (!id || !p) return { ok: false, error: 'Please enter both username/phone and PIN.' };
+
+    const user = (users || []).find((u) => u.username.toLowerCase() === id || (u.altUsername && u.altUsername.toLowerCase() === id));
+    if (!user) return { ok: false, error: 'Account not found. Please check phone/username or register.' };
+
+    const computed = sha256(user.salt + ':' + p);
+    if (computed !== user.hash) return { ok: false, error: 'Incorrect PIN. Please try again.' };
+
+    return { ok: true, user };
+  }
+
+  const Engine = { intentOf, parse, fromAI, applyTxn, undoTxn, totals, lowStock, totalPending, answer, SAY, buildReminder, seed, fmtStock, fmtBase, pricePerBase, inr, actionLabel, sameDay, clone, uid, round2, preprocess, sha256, DEMO_USER, createStarterShop, registerUser, authenticateUser };
   if (typeof module !== 'undefined' && module.exports) module.exports = Engine;
   else root.Engine = Engine;
 })(typeof window !== 'undefined' ? window : globalThis);

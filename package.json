@@ -5,6 +5,7 @@
   "description": "Voice-first business OS for Indian kirana shopkeepers (Scaler X Wispr Flow, Round 2 prototype)",
   "scripts": {
     "build": "node build.js",
+    "start": "npx serve dist -l 3000",
     "test": "node test/engine.test.js"
   },
   "devDependencies": {
