@@ -1,4 +1,4 @@
-# Vyapaar Saathi: voice-first business OS for kirana shopkeepers (by Akshay & Amogh)
+# Vyapaar Saathi: voice-first business OS for kirana shopkeepers (by Akshay & Amogh & Ajay)
 Scaler X Wispr Flow, Round 2 prototype. React + Tailwind CSS, mobile-first PWA (max-width 448px, centred on larger screens).
 
 > **Live Demo:** [https://vyapaar-saathi-six.vercel.app/](https://vyapaar-saathi-six.vercel.app/) (works on mobile & desktop Chrome/Edge with microphone and PWA install)
