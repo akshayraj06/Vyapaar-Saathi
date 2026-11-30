@@ -1,0 +1,16 @@
+{
+  "name": "vyapaar-saathi",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Voice-first business OS for Indian kirana shopkeepers (Scaler X Wispr Flow, Round 2 prototype)",
+  "scripts": {
+    "build": "node build.js",
+    "test": "node test/engine.test.js"
+  },
+  "devDependencies": {
+    "esbuild": "^0.21.5",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "tailwindcss": "^3.4.17"
+  }
+}

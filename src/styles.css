@@ -1,0 +1,94 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Layout concept: a single phone-width column like a counter-top khata: deep-green header band,
+   ledger-paper surfaces, one turmeric push-to-talk button as the only loud element. */
+:root {
+  --bg: #edf0ea;
+  --surface: #ffffff;
+  --surface2: #e3e9e1;
+  --ink: #11201a;
+  --mute: #4f6157;
+  --line: #c6d0c6;
+  --accent: #f2b01e;
+  --accent-ink: #1a1300;
+  --brand: #0f3d2e;
+  --brand-ink: #f1f7f2;
+  --good: #0b7443;
+  --good-soft: #d5ecdd;
+  --bad: #b02e20;
+  --bad-soft: #f8dbd6;
+  --warn: #7d5200;
+  --warn-soft: #fbebc2;
+  --font-body: 'Hind', 'Noto Sans Telugu', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Baloo 2', 'Hind', system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0b1210;
+    --surface: #141e19;
+    --surface2: #1d2a24;
+    --ink: #e9f2ec;
+    --mute: #9db1a5;
+    --line: #2a3a32;
+    --brand: #0f3d2e;
+    --good: #55d493;
+    --good-soft: #12382a;
+    --bad: #ff8e7e;
+    --bad-soft: #432019;
+    --warn: #f2b01e;
+    --warn-soft: #3a2d0c;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0b1210;
+  --surface: #141e19;
+  --surface2: #1d2a24;
+  --ink: #e9f2ec;
+  --mute: #9db1a5;
+  --line: #2a3a32;
+  --brand: #0f3d2e;
+  --good: #55d493;
+  --good-soft: #12382a;
+  --bad: #ff8e7e;
+  --bad-soft: #432019;
+  --warn: #f2b01e;
+  --warn-soft: #3a2d0c;
+  color-scheme: dark;
+}
+
+html, body { height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  margin: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+#root { height: 100%; }
+.num { font-variant-numeric: tabular-nums; }
+.shell { box-shadow: 0 0 0 1px var(--line); }
+button, input, select { font-family: inherit; }
+button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+/* ruled-paper lines for ledger rows */
+.ruled > * + * { border-top: 1px solid var(--line); }
+
+@keyframes pulse-ring {
+  0% { transform: scale(1); opacity: 0.55; }
+  100% { transform: scale(1.65); opacity: 0; }
+}
+.ring { animation: pulse-ring 1.2s ease-out infinite; }
+@keyframes drain { from { width: 100%; } to { width: 0%; } }
+.drain { animation: drain 5s linear forwards; }
+@keyframes rise { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
+.rise { animation: rise 0.18s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .ring, .rise { animation: none; }
+  .drain { animation-duration: 5s; }
+}
