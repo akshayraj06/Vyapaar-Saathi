@@ -1,4 +1,4 @@
-# Vyapaar Saathi: voice-first business OS for kirana shopkeepers
+# Vyapaar Saathi: voice-first business OS for kirana shopkeepers art by ajay
 Scaler X Wispr Flow, Round 2 prototype. React + Tailwind CSS, mobile-first PWA (max-width 448px, centred on larger screens).
 
 ## Run it
